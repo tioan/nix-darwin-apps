@@ -1,0 +1,40 @@
+{
+  "$schema": "../apps.schema.json",
+  "brew": {
+    "htop": {
+      "added": "2026-01-15",
+      "note": "Process viewer with a tree view."
+    }
+  },
+  "cask": {
+    "example/homebrew-tools/widget": {
+      "added": "2026-02-01",
+      "note": "From a third-party tap; the tap is pinned in the host configuration."
+    },
+    "firefox": {
+      "added": "2026-01-15",
+      "note": "Second browser for testing."
+    }
+  },
+  "mas": {
+    "Keynote": {
+      "added": "2026-01-20",
+      "id": 409183694
+    }
+  },
+  "nixpkgs": {
+    "fira-code": {
+      "added": "2026-01-15",
+      "scope": "font"
+    },
+    "fd": {
+      "added": "2026-01-15",
+      "note": "Also needed in root's shell.",
+      "scope": "system"
+    },
+    "ripgrep": {
+      "added": "2026-01-15",
+      "scope": "user"
+    }
+  }
+}

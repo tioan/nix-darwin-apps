@@ -1,0 +1,6 @@
+{
+  "appsFile": "hosts/{host}/apps.json",
+  "hostConfig": "hosts/{host}/configuration.nix",
+  "nixpkgsInput": "nixpkgs",
+  "masCountry": "us"
+}

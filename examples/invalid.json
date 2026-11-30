@@ -1,0 +1,23 @@
+{
+  "$schema": "../apps.schema.json",
+  "cask": {
+    "other/homebrew-unpinned/tool": {},
+    "firefox": {
+      "added": "15.01.2026"
+    }
+  },
+  "mas": {
+    "Some App": {
+      "note": ""
+    }
+  },
+  "nixpkgs": {
+    "fd": {
+      "scope": "everywhere"
+    },
+    "no-such-package-anywhere": {
+      "scope": "system"
+    }
+  },
+  "pip": {}
+}

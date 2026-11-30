@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "apps file - software of a nix-darwin host",
+  "description": "Read by the darwinApps module (modules/apps.nix), written by the `apps` tool. Editor help only: the authoritative check is the Nix evaluation.",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "note": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why it is here - what a comment next to the entry would say."
+    },
+    "added": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "Day the entry came in."
+    },
+    "homebrew": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "note": { "$ref": "#/$defs/note" },
+        "added": { "$ref": "#/$defs/added" }
+      }
+    }
+  },
+  "properties": {
+    "$schema": { "type": "string" },
+    "cask": {
+      "description": "Homebrew casks (homebrew.casks). Key: cask name, \"owner/tap/name\" for a third-party tap. Removing one zaps the app with its data on the next switch.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/homebrew" }
+    },
+    "brew": {
+      "description": "Homebrew formulae (homebrew.brews). Key: formula name, \"owner/tap/name\" for a third-party tap.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/homebrew" }
+    },
+    "mas": {
+      "description": "Mac App Store apps (homebrew.masApps). Key: app name. Removing one leaves the app installed.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "type": "integer", "description": "App Store id (trackId)." },
+          "note": { "$ref": "#/$defs/note" },
+          "added": { "$ref": "#/$defs/added" }
+        }
+      }
+    },
+    "nixpkgs": {
+      "description": "Packages from the host's nixpkgs. Key: attribute path, e.g. \"nerd-fonts.fira-code\".",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scope"],
+        "properties": {
+          "scope": {
+            "enum": ["system", "user", "font"],
+            "description": "system: environment.systemPackages (root and every shell); user: the primary user's home.packages; font: fonts.packages."
+          },
+          "note": { "$ref": "#/$defs/note" },
+          "added": { "$ref": "#/$defs/added" }
+        }
+      }
+    }
+  }
+}
