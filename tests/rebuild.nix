@@ -1,6 +1,7 @@
 # darwin-rebuild-guard with stand-ins for nix, nvd, brew, sudo and the new
 # system: the zap guard stops a switch that would remove something unless
-# allowed, goes ahead when nothing would be removed, and brew-news lists
+# allowed, goes ahead when nothing would be removed, the downgrade guard
+# stops a switch that nvd lists a downgrade for unless allowed, and brew-news lists
 # what is new in a tap between two flake.locks.
 {
   pkgs,
@@ -46,7 +47,7 @@ pkgs.runCommand "darwin-rebuild-guard-tests"
       *) echo "unexpected: nix \$*" >&2; exit 1 ;;
     esac
     EOF
-    printf '#!/bin/sh\necho "nvd $*"\n' > "$fake/nvd"
+    printf '#!/bin/sh\necho "nvd $*"\n[ -z "$NVD_OUT" ] || printf "%%b\\n" "$NVD_OUT"\n' > "$fake/nvd"
     printf '#!/bin/sh\n"$@"\n' > "$fake/sudo"
     cat > "$fake/brew" <<'EOF'
     #!/bin/sh
@@ -78,7 +79,25 @@ pkgs.runCommand "darwin-rebuild-guard-tests"
     # Nothing to remove: it switches without asking.
     guard --flake flake switch mac1 > out 2>&1 || { cat out; exit 1; }
     grep -q 'switched: switch --flake flake#mac1' out
-    grep -q 'nvd diff /run/current-system' out
+    grep -q 'nvd --color never diff /run/current-system' out
+
+    # A downgrade (coloured, as nvd prints it on a terminal): no switch.
+    down='\033[1m[D.]\033[0m  #1  hyprmac  0.30.0-beta.4 -> 0.29.0'
+    if NVD_OUT="$down" guard --flake flake switch mac1 > out 2>&1; then
+      cat out; echo "switched despite a downgrade" >&2; exit 1
+    fi
+    grep -q 'would downgrade' out
+    grep -q '  \[D.\]  #1  hyprmac  0.30.0-beta.4 -> 0.29.0' out
+    grep -q 'DARWIN_REBUILD_ALLOW_DOWNGRADES=1' out
+    absent 'switched:'
+
+    # Allowed: it switches.
+    NVD_OUT="$down" DARWIN_REBUILD_ALLOW_DOWNGRADES=1 guard --flake flake switch mac1 > out 2>&1 || { cat out; exit 1; }
+    grep -q 'switched: switch --flake flake#mac1' out
+
+    # Upgrades and additions do not stop it.
+    NVD_OUT='[U.]  #1  hyprmac  0.29.0 -> 0.30.0\n[A.]  #2  foo  1.0' guard --flake flake switch mac1 > out 2>&1 || { cat out; exit 1; }
+    grep -q 'switched: switch --flake flake#mac1' out
 
     # brew-news: the new cask and formula with desc and homepage, not the
     # renamed one, not the old one.

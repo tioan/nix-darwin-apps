@@ -4,7 +4,7 @@ The software of a nix-darwin host as data: one JSON file per host lists its Home
 
 - a Homebrew policy on top of [nix-homebrew](https://github.com/zhaofengli/nix-homebrew): Homebrew and every tap pinned in `flake.lock`, nothing updated behind your back, whatever is not declared is zapped, every pinned tap trusted, Nix before Homebrew on the `PATH`;
 - `apps`, a tool that searches nixpkgs, Homebrew and the App Store at once, checks a pick against the flake's pins, edits the file, switches and commits;
-- `darwin-rebuild-guard`, a switch that shows what would change (nvd and Homebrew) and stops before Homebrew's zap cleanup removes anything you did not mean to remove.
+- `darwin-rebuild-guard`, a switch that shows what would change (nvd and Homebrew) and stops before a package downgrade or before Homebrew's zap cleanup removes anything you did not mean to remove.
 
 | Output | What it is |
 |---|---|
@@ -112,12 +112,12 @@ With `darwinApps.homebrew.enable` and `homebrew.enable`:
 
 ```sh
 darwin-rebuild-guard [--flake DIR] diff mac1          # build, then: nvd diff, what Homebrew would remove and install
-darwin-rebuild-guard [--flake DIR] switch mac1        # build, stop if Homebrew would remove anything, switch, summary
+darwin-rebuild-guard [--flake DIR] switch mac1        # build, stop on a downgrade or if Homebrew would remove anything, switch, summary
 darwin-rebuild-guard brew-upgrade                     # brew upgrade, then what went from which version to which
 darwin-rebuild-guard [--flake DIR] brew-news old.lock # formulae and casks new in the taps since an older flake.lock
 ```
 
-Before `switch`, the same dry run as `diff` (`brew bundle cleanup --zap` against the new system's Brewfile) decides. If nothing would be removed, it goes on. If something would be, it lists it and asks `[y/N]` on a terminal; without a terminal it stops. `DARWIN_REBUILD_ALLOW_REMOVALS=1` lets it go on without asking. It runs on the Mac, also as root over SSH (`sudo` with `SUDO_USER` set). Homebrew then runs as the user who owns it. `brew-news` stands in for the list `brew update` prints, which never runs with pinned taps: it compares every `github:<owner>/homebrew-<name>` input of the two lock files. `BREW` overrides the brew binary (default `/opt/homebrew/bin/brew`).
+Before `switch`, the same dry run as `diff` (`brew bundle cleanup --zap` against the new system's Brewfile) decides. If nothing would be removed, it goes on. If something would be, it lists it and asks `[y/N]` on a terminal; without a terminal it stops. `DARWIN_REBUILD_ALLOW_REMOVALS=1` lets it go on without asking. A downgrade stops it the same way: when nvd lists a package going to an older version (`[D.]`, typically a switch from a checkout that lacks a newer pin such as a beta), it lists them and asks `[y/N]` on a terminal, without a terminal it stops; `DARWIN_REBUILD_ALLOW_DOWNGRADES=1` lets it go on. It runs on the Mac, also as root over SSH (`sudo` with `SUDO_USER` set). Homebrew then runs as the user who owns it. `brew-news` stands in for the list `brew update` prints, which never runs with pinned taps: it compares every `github:<owner>/homebrew-<name>` input of the two lock files. `BREW` overrides the brew binary (default `/opt/homebrew/bin/brew`).
 
 ## `apps`
 
@@ -153,7 +153,7 @@ New tap inputs are written in the form `<name> = { url = "github:<owner>/homebre
 
 - `modules`: nix-darwin systems built from the example file, with stand-ins for nix-homebrew's and home-manager's options. They check what each source becomes, that a broken file and `user` without home-manager do not evaluate, and every part of the policy.
 - `schema`: the schema has the same sources, fields and scopes as the module ([lib/spec.nix](lib/spec.nix)). The example passes it, the broken example does not.
-- `rebuild`: `darwin-rebuild-guard` with stand-ins for `nix`, `nvd`, `brew` and `sudo`. It checks that a removal stops the switch, that `DARWIN_REBUILD_ALLOW_REMOVALS=1` lets it through, that a clean switch goes on, and what `brew-news` prints.
+- `rebuild`: `darwin-rebuild-guard` with stand-ins for `nix`, `nvd`, `brew` and `sudo`. It checks that a removal stops the switch, that `DARWIN_REBUILD_ALLOW_REMOVALS=1` lets it through, the same for a downgrade and `DARWIN_REBUILD_ALLOW_DOWNGRADES=1`, that a clean switch goes on, and what `brew-news` prints.
 - `darwin-apps`, `darwin-rebuild-guard`: building them runs the tool's unit tests and shellcheck.
 
 What a real switch does to Homebrew and the App Store needs a real Mac.
