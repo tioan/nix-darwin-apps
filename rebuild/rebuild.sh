@@ -31,6 +31,11 @@
 # DARWIN_REBUILD_ALLOW_REMOVALS=1 lets it go on without asking. Usually the
 # fix is the other way round: declare what is missing.
 #
+# Nor does a switch downgrade a package without asking: when nvd lists a
+# downgrade ([D.] - typically a switch from a checkout that lacks a newer
+# pin, such as a beta), it stops the same way, [y/N] on a terminal,
+# otherwise not switched. DARWIN_REBUILD_ALLOW_DOWNGRADES=1 lets it go on.
+#
 # BREW overrides the brew binary (default /opt/homebrew/bin/brew).
 set -euo pipefail
 
@@ -131,6 +136,25 @@ build() {
 # The Brewfile the new system would apply, if it uses Homebrew at all.
 brewfile_of() { grep -o "/nix/store/[a-z0-9]*-Brewfile" "$1/activate" 2>/dev/null | head -n1 || true; }
 
+# Stop before a switch that would downgrade a package (see the top).
+guard_downgrades() { # $1 file with nvd's diff output
+  local downgrades answer
+  downgrades=$(sed 's/\x1b\[[0-9;]*m//g' "$1" | grep -E '^\[D' | sed 's/^/  /' || true)
+  [ -n "$downgrades" ] || return 0
+  echo "${bold}${red}Nix - the switch would downgrade${off}"
+  echo "$downgrades"
+  if [ "${DARWIN_REBUILD_ALLOW_DOWNGRADES:-}" = 1 ]; then
+    echo "${yellow}DARWIN_REBUILD_ALLOW_DOWNGRADES=1 - going ahead.${off}"
+    return 0
+  fi
+  if [ -t 0 ]; then
+    read -r -p "Downgrade these? [y/N] " answer
+    case $answer in [yY]*) return 0 ;; esac
+  fi
+  echo "${red}Not switched.${off} Switch from a checkout with the newer version, or run again with DARWIN_REBUILD_ALLOW_DOWNGRADES=1." >&2
+  exit 1
+}
+
 # Stop before a switch that would remove something (see the top).
 guard_removals() { # $1 new system
   local bf removals answer
@@ -173,7 +197,10 @@ case $action in
     snapshot > "$tmp/before"
     new=$(build)
     echo "${bold}Nix${off}"
-    nvd diff /run/current-system "$new"
+    # Colours only on a terminal, as nvd would choose itself without tee.
+    color=never; [ -t 1 ] && color=always
+    nvd --color "$color" diff /run/current-system "$new" | tee "$tmp/nvd"
+    guard_downgrades "$tmp/nvd"
     guard_removals "$new"
     if [ "$(id -u)" = 0 ]; then "$new/sw/bin/darwin-rebuild" switch --flake "$flake#$host"
     else sudo "$new/sw/bin/darwin-rebuild" switch --flake "$flake#$host"; fi
