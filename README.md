@@ -20,7 +20,7 @@ Tested with nixpkgs 26.05 and nix-darwin 26.05 on aarch64-darwin.
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/tioan/nix-darwin-apps/v0.1.0/apps.schema.json",
+  "$schema": "https://raw.githubusercontent.com/tioan/nix-darwin-apps/v0.2.0/apps.schema.json",
   "cask": {
     "firefox": { "note": "Second browser for testing.", "added": "2026-01-15" },
     "example/homebrew-tools/widget": { "note": "From a pinned third-party tap." }
@@ -57,7 +57,7 @@ Removing a cask from the file zaps it on the next switch – the app and its dat
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
     homebrew-core = { url = "github:Homebrew/homebrew-core"; flake = false; };
     homebrew-cask = { url = "github:Homebrew/homebrew-cask"; flake = false; };
-    darwin-apps.url = "github:tioan/nix-darwin-apps/v0.1.0";
+    darwin-apps.url = "github:tioan/nix-darwin-apps/v0.2.0";
     darwin-apps.inputs.nixpkgs.follows = "nixpkgs";
     darwin-apps.inputs.nix-darwin.follows = "nix-darwin";
   };
