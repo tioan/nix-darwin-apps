@@ -46,6 +46,10 @@ let
   trustedTaps = map (lib.replaceStrings [ "/homebrew-" ] [ "/" ]) (
     lib.filter (t: !lib.hasPrefix "homebrew/" t) (builtins.attrNames config.nix-homebrew.taps)
   );
+  # The primary user's home-manager, if there is one (an attribute set, not
+  # an option, when home-manager is not imported).
+  hm = config.home-manager.users.${config.system.primaryUser} or { };
+
   trustJson = pkgs.writeText "homebrew-trust.json" (builtins.toJSON { trustedtaps = trustedTaps; });
 
 in
@@ -61,6 +65,17 @@ in
       type = lib.types.path;
       example = lib.literalExpression "inputs.homebrew-cask";
       description = "Source of homebrew/homebrew-cask, e.g. a flake input with flake = false.";
+    };
+    configHome = lib.mkOption {
+      type = lib.types.strMatching "[^']+";
+      default = if hm.xdg.enable or false then hm.xdg.configHome else "$HOME/.config";
+      defaultText = lib.literalExpression ''home-manager.users.<primaryUser>.xdg.configHome if xdg.enable there, else "$HOME/.config"'';
+      description = ''
+        The user's XDG_CONFIG_HOME. brew reads its settings and trust store from
+        $XDG_CONFIG_HOME/homebrew when that variable is set (an interactive
+        shell), else from ~/.homebrew (activation, sudo); the trust store is
+        written to both. "$HOME" is expanded in the user's shell.
+      '';
     };
   };
 
@@ -115,12 +130,12 @@ in
     # Before `brew bundle`, so a fresh machine can install from its taps.
     # Homebrew keeps the store in $XDG_CONFIG_HOME/homebrew if that is set
     # (an interactive shell), else in ~/.homebrew (activation, sudo): write
-    # both. Real files, owned by the user, mode 0600 - brew refuses
-    # anything else.
+    # both (configHome, above). Real files, owned by the user, mode 0600 -
+    # brew refuses anything else.
     system.activationScripts.homebrew.text = lib.mkBefore ''
       echo >&2 "Homebrew trust store..."
       sudo --user=${lib.escapeShellArg cfg.user} --set-home sh -c '
-        for d in "$HOME/.homebrew" "$HOME/.config/homebrew"; do
+        for d in "$HOME/.homebrew" "${policy.configHome}/homebrew"; do
           mkdir -p -m 700 "$d" && install -m 600 ${trustJson} "$d/trust.json"
         done'
     '';
