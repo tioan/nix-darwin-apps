@@ -5,6 +5,7 @@ package's checkPhase (checks.aarch64-darwin.apps)."""
 import json
 import os
 import unittest
+import unittest.mock
 
 import apps
 
@@ -30,6 +31,22 @@ FORMULAE = [
     {"name": "ripgrep-all", "full_name": "ripgrep-all", "desc": "Wrapper around ripgrep",
      "versions": {"stable": "0.10"}},
 ]
+
+
+class XdgDirs(unittest.TestCase):
+    def check(self, value, expected):
+        env = {"HOME": "/home/alice"}
+        if value is not None:
+            env["XDG_CACHE_HOME"] = value
+        with unittest.mock.patch.dict(os.environ, env, clear=True):
+            self.assertEqual(apps.xdg_dir("XDG_CACHE_HOME", ".cache"), expected)
+
+    def test_absolute_value_is_used(self):
+        self.check("/srv/cache", "/srv/cache")
+
+    def test_unset_empty_or_relative_fall_back(self):
+        for value in (None, "", "cache", "./cache", "~/cache"):
+            self.check(value, "/home/alice/.cache")
 
 
 class Matching(unittest.TestCase):
