@@ -78,6 +78,17 @@ let
     }
   ];
   nothing = system [ nixHomebrewStub ];
+  xdgHome = system [
+    nixHomebrewStub
+    homeManagerStub
+    withHomebrew
+    {
+      home-manager.users.alice.xdg = {
+        enable = true;
+        configHome = "/Users/alice/.xdg";
+      };
+    }
+  ];
 
   names = map (p: p.pname or p.name);
   # homebrew.casks and .brews are submodules once merged.
@@ -124,6 +135,10 @@ let
     "policy: trust store written before brew bundle" =
       lib.hasInfix "homebrew-trust.json" example.system.activationScripts.homebrew.text
       && lib.hasPrefix "echo >&2 \"Homebrew trust store...\"" example.system.activationScripts.homebrew.text;
+    "policy: trust store in ~/.homebrew and the XDG config dir" =
+      lib.hasInfix ''"$HOME/.homebrew" "$HOME/.config/homebrew"'' example.system.activationScripts.homebrew.text;
+    "policy: XDG config dir from home-manager" =
+      lib.hasInfix ''"/Users/alice/.xdg/homebrew"'' xdgHome.system.activationScripts.homebrew.text;
     "policy off: Homebrew as nix-darwin has it" =
       policyOff.homebrew.onActivation.cleanup == "none" && !(policyOff.nix-homebrew ? taps);
   };

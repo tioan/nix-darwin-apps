@@ -104,7 +104,7 @@ With `darwinApps.homebrew.enable` and `homebrew.enable`:
 
 - **Pinned:** nix-homebrew installs Homebrew, `mutableTaps = false`, `autoMigrate = false`; homebrew-core, homebrew-cask and every third-party tap are flake inputs. A host adds a tap with `nix-homebrew.taps."<owner>/homebrew-<name>" = inputs.<input>;`, and `homebrew.taps` follows from that list. Which version a switch installs is decided by `flake.lock` alone.
 - **Exactly the configuration:** `homebrew.onActivation` has `cleanup = "zap"`, `autoUpdate = false`, `upgrade = false`; `homebrew.global.autoUpdate = false`, and `homebrew.global.brewfile = true`, so a plain `brew bundle check` compares against the configuration.
-- **Trusted taps:** every third-party tap in `nix-homebrew.taps` is written to Homebrew's trust store (`brew trust`) on every switch, before `brew bundle` runs; entries made by hand are dropped.
+- **Trusted taps:** every third-party tap in `nix-homebrew.taps` is written to Homebrew's trust store (`brew trust`) on every switch, before `brew bundle` runs; entries made by hand are dropped. It goes to `~/.homebrew` and to `$XDG_CONFIG_HOME/homebrew` (`darwinApps.homebrew.configHome`, by default home-manager's `xdg.configHome`, else `~/.config`).
 - **No `brew shellenv`:** no shell integration from nix-darwin or nix-homebrew. Instead, Homebrew's `bin` and `sbin` go on the system `PATH` after the Nix profiles and before `/usr/bin`, so a tool from Nix wins over the same tool from Homebrew.
 - **Updates:** updating is a step of its own: bump the tap inputs (`nix flake update homebrew-core homebrew-cask …`), switch, then `darwin-rebuild-guard brew-upgrade`. Apps that update themselves keep doing so.
 

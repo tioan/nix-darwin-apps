@@ -417,8 +417,15 @@ def find_entries(apps, name):
 
 # --- online search ----------------------------------------------------------
 
+def xdg_dir(var, default):
+    """$var if it holds an absolute path, else ~/<default>: the XDG Base
+    Directory spec treats an unset, empty or relative value as unset."""
+    value = os.environ.get(var, "")
+    return value if os.path.isabs(value) else os.path.join(os.path.expanduser("~"), default)
+
+
 def cache_dir():
-    d = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "darwin-apps")
+    d = os.path.join(xdg_dir("XDG_CACHE_HOME", ".cache"), "darwin-apps")
     os.makedirs(d, exist_ok=True)
     return d
 
